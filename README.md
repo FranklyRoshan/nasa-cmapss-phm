@@ -94,7 +94,7 @@ The notebook reports:
 - **Late predictions (%):** percentage of predictions for which predicted RUL exceeds the true RUL.
 
 For the NASA score, the prediction error is defined as:
-$$ d = \widehat{\mathrm{RUL}} - \mathrm{RUL} $$
+$$d = \widehat{\mathrm{RUL}} - \mathrm{RUL}$$
 
 
 $$
