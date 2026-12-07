@@ -95,7 +95,7 @@ The notebook reports:
 
 For the NASA score, the prediction error is defined as:
 $$
-d = \widehat{\mathrm{RUL}} - \mathrm{RUL}
+d = \^{\mathrm{RUL}} - \mathrm{RUL}
 $$
 
 $$
