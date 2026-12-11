@@ -281,8 +281,7 @@ A typical layout is:
 .
 ├── main.ipynb
 ├── README.md
-├── .env                 # Local configuration; do not commit
-├── .gitignore
+├── nasa_cmapss          # Dataset
 └── artifacts/           # Generated preprocessing and model artifacts
 ```
 
