@@ -281,7 +281,7 @@ A typical layout is:
 .
 ├── main.ipynb
 ├── README.md
-├── nasa_cmapss          # Dataset
+├── nasa_cmapss/         # NASA CMAPSS Dataset FD001-FD004
 └── artifacts/           # Generated preprocessing and model artifacts
 ```
 
