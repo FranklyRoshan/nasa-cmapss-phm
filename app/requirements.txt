@@ -3,7 +3,7 @@ streamlit>=1.40
 numpy
 pandas
 joblib
-scikit-learn
+scikit-learn==1.9.1
 altair
 # model formats used by the bundled models and by the optional upload
 xgboost
