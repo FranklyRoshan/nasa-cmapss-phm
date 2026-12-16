@@ -1,322 +1,134 @@
-# NASA C-MAPSS: Remaining Useful Life (RUL) Prediction
+# NASA C-MAPSS Remaining Useful Life (RUL) Prediction
 
-An end-to-end machine learning and deep learning project for estimating the **Remaining Useful Life (RUL)** of turbofan engines using the NASA Commercial Modular Aero-Propulsion System Simulation (C-MAPSS) dataset.
+An end-to-end machine learning and deep learning workflow for predicting how many operating cycles a turbofan engine has left before failure, built on the NASA C-MAPSS dataset. Everything lives in one notebook, `main_refactored.ipynb`.
 
-The notebook (`main.ipynb`) implements a leakage-aware workflow covering data ingestion, domain-specific ETL, exploratory data analysis, preprocessing, time-series feature engineering, model training, validation-based model selection, final training, and test-set evaluation.
+The project benchmarks **five traditional ML models** and **five deep learning architectures**, tunes only the best of each family, picks one final model using validation data alone, retrains it on all training engines, and evaluates it once on the official test engines.
 
-## Project Objectives
-
-- Estimate the number of operational cycles remaining before an engine reaches its end of life.
-- Explore sensor behavior and degradation patterns under different operating conditions.
-- Build and compare traditional machine learning and deep learning regression models.
-- Prevent data leakage through engine-level splitting and training-only preprocessing.
-- Evaluate the selected model using RMSE, MAE, and the NASA asymmetric scoring function.
-- Save reusable preprocessing and model artifacts for inference.
-
-## Dataset
-
-The project supports all four standard C-MAPSS subsets:
-
-| Subset | Operating conditions | Fault modes |
-|---|---:|---:|
-| FD001 | 1 | 1 |
-| FD002 | 6 | 1 |
-| FD003 | 1 | 2 |
-| FD004 | 6 | 2 |
-
-Each subset uses the standard training, test, and test RUL files:
-
-- `train_FD00X.txt`
-- `test_FD00X.txt`
-- `RUL_FD00X.txt`
-
-The data contains engine identifiers, cycle numbers, operating settings, and sensor measurements. Training engines run to failure; test engines are observed up to an earlier point, with the corresponding remaining-life labels supplied separately.
-
-**Dataset access:** Obtain the NASA C-MAPSS dataset from an authorized source and configure one of the supported input methods below. The notebook does not bundle the dataset.
-
-## Models Implemented
-
-The notebook trains and compares six regression approaches:
-
-| Model | Approach |
-|---|---|
-| Random Forest | Bagged decision-tree regression using engineered window-level features |
-| XGBoost | Gradient-boosted tree regression using engineered window-level features |
-| LSTM | Recurrent neural network for sequential sensor data |
-| CNN-LSTM | 1D convolutional feature extraction followed by LSTM sequence modeling |
-| Temporal Convolutional Network (TCN) | Dilated causal convolutions with residual connections |
-| Temporal Transformer | Self-attention with positional encoding for temporal relationships |
-
-The best model is selected using the validation-tail RMSE. The official test labels are reserved for final evaluation and are not used for hyperparameter tuning or architecture selection.
+> **Status:** the notebook has not been run on the real dataset as part of this README. No results are listed here on purpose. Run the notebook and read the numbers from its own output (see [Results](#results)).
 
 ## Workflow
 
-The notebook is organized into 18 sections:
+```
+Data ingestion and cleaning
+  -> engine-level train/validation split and RUL labels
+  -> leakage-safe, operating-condition-aware preprocessing
+  -> five ML models + five DL models at default settings
+  -> pick the best ML model and the best DL model
+  -> tune only those two
+  -> pick one final model (validation-tail RMSE)
+  -> retrain on all training engines -> save artifacts
+  -> reload from disk -> predict test engines -> error analysis -> verification
+```
 
-1. **Environment Setup and Imports** — install and import dependencies, configure the run, verify the environment, and set random seeds.
-2. **Data Ingestion** — load the selected subset's training data, test data, and test RUL labels.
-3. **Pre-EDA Domain-Specific ETL** — profile, clean, and validate the raw data.
-4. **Engine-Level Split, Imputation, and RUL Labels** — split training engines into training and validation partitions, fit imputation on training data, and construct RUL targets.
-5. **Exploratory Data Analysis** — inspect sensor distributions, operating conditions, variance, and outliers.
-6. **Leakage-Safe Preprocessing** — select sensors and fit operating-condition-based normalization using the training partition only.
-7. **EDA on Normalized Training Data** — examine relationships, correlations, sensor degradation, and piecewise RUL behavior.
-8. **Feature Engineering for Traditional ML** — generate per-engine sliding windows and extract window-level features.
-9. **Random Forest Regression** — train, evaluate, tune, and persist a Random Forest model.
-10. **XGBoost Regression** — train, evaluate, tune, and persist an XGBoost model.
-11. **Feature Engineering for Deep Learning** — prepare sequence windows, align targets, pad or truncate sequences, and create tensors and data loaders.
-12. **LSTM Regression** — train and evaluate an LSTM model.
-13. **Hybrid CNN-LSTM Regression** — train and evaluate a CNN-LSTM model.
-14. **Temporal Convolutional Network** — implement and evaluate a causal, dilated TCN.
-15. **Temporal Transformer Regression** — implement and evaluate a Transformer-based regressor.
-16. **Model Comparison and Selection** — compare all six models on the validation partition and select the model using validation-tail RMSE.
-17. **Final Training and Test Evaluation** — train the selected model using the full training data, generate test predictions, and calculate final metrics.
-18. **Final Project Verification** — run checks for dataset separation, engine boundaries, temporal leakage, prediction alignment, and saved artifacts.
+## Notebook map
 
-## Leakage Prevention
+| # | Chapter | What it does |
+|---|---|---|
+| 1 | Environment setup | Imports, one configuration cell, reproducibility helpers, shared metric and training functions |
+| 2 | Data ingestion | Loads the C-MAPSS files (`local`, `kaggle_api`, or `mysql`) |
+| 3 | Pre-EDA domain ETL | Cleaning and integrity checks |
+| 4 | Split, imputation, RUL labels | Engine-level train/validation split, piecewise-linear RUL target |
+| 5 | EDA | Operating conditions, flat sensors, outliers |
+| 6 | Leakage-safe preprocessing | Per-operating-condition normalization fitted on training rows only |
+| 7 | EDA on normalized data | Checks after normalization |
+| 8 | Feature engineering for ML | Sliding windows and per-window statistics |
+| 9 | ML benchmarking | Linear Regression (baseline), Elastic Net, Random Forest, XGBoost, SVR |
+| 10 | DL data preparation | Window tensors, DataLoader, training utilities, model factory |
+| 11 | DL benchmarking | LSTM, GRU, CNN-LSTM, TCN, Temporal Transformer |
+| 12 | Hyperparameter optimization | One ML search and one DL search, for the two winners only |
+| 13 | Final model selection | Compare everything, choose one model, record its configuration |
+| 14 | Final training and test evaluation | Retrain on all training engines, save, reload, predict, score |
+| 15 | Error analysis and interpretation | Errors by RUL group, by condition, worst engines, permutation importance |
+| 16 | Final project verification | Executable leakage, alignment, and artifact checks |
 
-The workflow is designed to avoid using future or held-out information during model development:
+## Models
 
-- The training/validation split is performed at the **engine level**, so an engine does not appear in both partitions.
-- The imputer is fitted on the training partition and then applied to validation and test data.
-- Operating-condition normalization components are fitted on training data only and reused without refitting.
-- Sliding windows are constructed within individual engine histories; windows do not cross engine boundaries.
-- Validation engines are held out from model fitting.
-- Hyperparameter tuning and model selection use validation results, not the official test labels.
-- Test RUL labels are used only for final evaluation.
+| Family | Models | Scaling |
+|---|---|---|
+| Traditional ML | Linear Regression, Elastic Net, Random Forest, XGBoost, SVR | `StandardScaler` inside a `Pipeline` for Elastic Net and SVR only |
+| Deep learning | LSTM, GRU, CNN-LSTM, TCN, Transformer | Inputs normalized in preprocessing; target scaled by `RUL_CAP` |
 
-## Evaluation Metrics
+SVR is **optional**: set `RUN_SVR = True` in section 1.3 to benchmark it, or leave it `False` (the default) to run with the four other ML models. Every later chapter and the verification checks adapt automatically.
 
-The notebook reports:
+No model is assumed to win. Selection is based only on validation results.
 
-- **RMSE (Root Mean Squared Error):** penalizes larger prediction errors more strongly.
-- **MAE (Mean Absolute Error):** average absolute prediction error.
-- **NASA score:** asymmetric penalty that assigns a higher cost to late RUL predictions than to early predictions.
-- **Late predictions (%):** percentage of predictions for which predicted RUL exceeds the true RUL.
+## Evaluation
 
-For the NASA score, the prediction error is defined as:
-$$d = \widehat{\mathrm{RUL}} - \mathrm{RUL}$$
+- **Primary selection metric:** validation-tail RMSE, computed on validation rows whose true RUL is below `VALIDATION_TAIL`.
+- **Secondary:** MAE, NASA asymmetric score, training time, parameter count.
+- **NASA score convention:** `error = predicted - actual`. Early predictions are penalized with `exp(-error/13) - 1`, late ones with `exp(error/10) - 1`, so late predictions cost more.
+- **Test labels** are uncapped and are read for the first time in section 14.9. They are never used for benchmarking, tuning, or selection.
 
+## Data leakage safeguards
 
-$$
-s(d) = \begin{cases} e^{-d/13} - 1, & d < 0 \\ e^{d/10} - 1, & d \geq 0 \end{cases}
-$$
-
-
-The total NASA score is the sum of the individual penalties. A lower score is better.
+- Train/validation split is by **engine**, never by window.
+- Imputer, operating-condition model, sensor selection, and scalers are fitted on training rows only, then applied by transform.
+- Windows contain only past cycles of a single engine.
+- Test inference uses one final window per test engine.
+- ML hyperparameter search uses `GroupKFold` grouped by engine, scored on the validation-tail metric.
+- Chapter 16 checks all of this in code, including a probe that rewrites future cycles and confirms past features do not change.
 
 ## Requirements
 
-The notebook uses Python and the following main packages:
+Python 3.10+ and the packages listed in the first code cell of the notebook:
 
-- NumPy
-- pandas
-- scikit-learn
-- SciPy
-- PyTorch
-- XGBoost
-- Plotly
-- joblib
-- safetensors
-- kagglehub
-- python-dotenv
-- SQLAlchemy
-- PyMySQL
-
-Install the dependencies in your Python environment:
-
-```bash
-pip install numpy pandas scikit-learn scipy torch xgboost plotly joblib safetensors kagglehub python-dotenv sqlalchemy pymysql nbformat
+```
+numpy pandas scipy scikit-learn xgboost torch safetensors plotly joblib ipywidgets nbformat
+python-dotenv kagglehub sqlalchemy pymysql   # only needed for the matching data source
 ```
 
-The notebook also contains a package-installation cell. After installing packages in Jupyter, restart the kernel if required.
+## How to run
 
-## Getting Started
+1. Install the packages and restart the kernel.
+2. Open `main_refactored.ipynb` and edit section 1.3 if needed:
 
-### 1. Clone the repository
+   | Setting | Meaning |
+   |---|---|
+   | `DATASET_ID` | `FD001`, `FD002`, `FD003`, or `FD004` |
+   | `DATA_SOURCE` | `local`, `kaggle_api`, or `mysql` |
+   | `RUL_CAP`, `WINDOW_SIZE` | Target cap (default 125) and window length (default 30) |
+   | `EPOCHS`, `EARLY_STOPPING_PATIENCE` | Neural network training budget |
+   | `ML_SEARCH_ITER`, `DL_SEARCH_ITER`, `TUNE_EPOCHS`, `CV_FOLDS` | Tuning budget |
+   | `QUICK_RUN` | `True` shrinks epochs and searches for a smoke test only. Keep `False` for real results. |
 
-```bash
-git clone <YOUR_REPOSITORY_URL>
-cd <YOUR_REPOSITORY_DIRECTORY>
-```
+3. For `local` data, put the C-MAPSS `train_*.txt`, `test_*.txt`, and `RUL_*.txt` files in the folder named by the `CMAPSS_DATA_DIR` environment variable. Artifacts are written to `CMAPSS_OUT_DIR` (default `artifacts/`).
+4. Use **Restart & Run All**. Chapters depend on each other, so run them in order.
 
-### 2. Install dependencies
+**Runtime note:** SVR training grows roughly with the square of the number of rows, so it is the slowest ML model. Neural networks run on CPU by default.
 
-```bash
-pip install -r requirements.txt
-```
+## Saved artifacts
 
-If the repository does not contain a `requirements.txt` file, use the installation command in the [Requirements](#requirements) section.
+Written to the artifact folder by Chapters 13 to 15:
 
-### 3. Configure the notebook
+| File | Content |
+|---|---|
+| `final_<model>_<dataset>.{joblib,json,safetensors}` | The final model (scikit-learn, XGBoost JSON, or network weights) |
+| `final_preprocessor_<dataset>.joblib` | Imputer, condition model, live sensors, scalers, window size, RUL cap |
+| `final_<model>_<dataset>_metadata.json` | Model name, configuration, feature names, file names, validation scores |
+| `final_<model>_<dataset>_results.json` | Validation and test metrics |
+| `model_comparison_<dataset>.csv` | Validation comparison of all models |
+| `..._error_analysis.csv`, `..._permutation_importance.csv` | Chapter 15 outputs |
 
-Open `main.ipynb` and go to **Section 1.3 — Project Configuration**.
+`load_final_artifacts(metadata_path)` and `predict_raw_engines(artifacts, raw_test_table)` in section 14.7 rebuild the model and predict from these files alone, without any notebook variables.
 
-Set the dataset subset and data source:
+## Results
 
-```python
-DATASET_ID = "FD002"       # FD001 | FD002 | FD003 | FD004
-DATA_SOURCE = "kaggle_api" # local | kaggle_api | mysql
-ARTIFACT_DIR = os.getenv("CMAPSS_OUT_DIR", "artifacts")
-```
+Not included. After a full run, the key outputs are:
 
-The notebook's initial configuration uses `FD002` and `kaggle_api`.
+- Section 9.7 and 11.6: benchmark tables for the ten models
+- Section 12.7: initial versus optimized comparison
+- Section 13.3: the selected final model
+- Section 14.10: test RMSE, MAE, and NASA score
+- Chapter 15: where the errors come from
 
-### 4. Configure data access
+## Known limitations
 
-Choose one of the following input methods.
+- **Single validation split.** Early stopping, tuning, and selection all use the same validation engines, so very small differences between models can be noise. Section 13.3 prints the margin to the runner-up.
+- **ML and DL inputs differ.** ML features include the `cycle` counter (and condition label for multi-condition data); DL windows contain only sensor values.
+- **RUL cap floor.** Test labels are uncapped while training targets are capped, so engines with true RUL above the cap add an unavoidable error. Section 15.2 quantifies it.
+- **Validation tail is an approximation** of the test RUL distribution, which uses one random cut point per engine.
+- **Permutation importance** shows what the model relies on, not physical causes of wear.
 
-#### Option A: Local dataset files
+## Dataset
 
-Set:
-
-```python
-DATA_SOURCE = "local"
-```
-
-Configure the dataset directory in a `.env` file:
-
-```dotenv
-CMAPSS_DATA_DIR=/path/to/cmapss/data
-```
-
-The notebook searches below this directory for the selected subset's `train`, `test`, and `RUL` text files.
-
-#### Option B: Kaggle API through kagglehub
-
-Set:
-
-```python
-DATA_SOURCE = "kaggle_api"
-```
-
-Add the Kaggle dataset handle to `.env`:
-
-```dotenv
-KAGGLE_DATASET_HANDLE=your-kaggle-username/your-dataset-slug
-```
-
-Configure the Kaggle credentials required by your Kaggle environment before running the notebook. The dataset handle must point to a dataset containing the expected C-MAPSS text files.
-
-#### Option C: MySQL
-
-Set:
-
-```python
-DATA_SOURCE = "mysql"
-```
-
-Configure the database connection in `.env`:
-
-```dotenv
-MYSQL_HOST=localhost
-MYSQL_PORT=3306
-MYSQL_DATABASE=your_database
-MYSQL_USER=your_username
-MYSQL_PASSWORD=your_password
-MYSQL_TABLE=your_table
-```
-
-The table is expected to contain the standard raw columns plus `dataset_id` and `split` fields. The notebook reads the `train` and `test` splits for the selected dataset. The test RUL labels must also be available in the format expected by the notebook's MySQL ingestion code.
-
-> Keep credentials in `.env` or another secure configuration mechanism. Do not commit passwords, API tokens, or private credentials to version control.
-
-### 5. Run the notebook
-
-Launch Jupyter:
-
-```bash
-jupyter lab
-```
-
-Open `main.ipynb` and execute the cells **from top to bottom**. The notebook is stateful, so running sections out of order may cause missing-variable or inconsistent-state errors.
-
-## Configuration
-
-The main experiment settings are centralized in Section 1.3.
-
-| Parameter | Initial value | Description |
-|---|---:|---|
-| `DATASET_ID` | `FD002` | C-MAPSS subset |
-| `DATA_SOURCE` | `kaggle_api` | Data ingestion method |
-| `RUL_CAP` | `125` | Upper cap for piecewise-linear training RUL targets |
-| `WINDOW_SIZE` | `30` | Sliding-window length in cycles |
-| `VALIDATION_SIZE` | `0.2` | Fraction of training engines held out for validation |
-| `RANDOM_STATE` | `42` | Random seed |
-| `BATCH_SIZE` | `128` | Neural-network batch size |
-| `LEARNING_RATE` | `1e-3` | Neural-network learning rate |
-| `EPOCHS` | `30` | Main neural-network training epochs |
-| `EARLY_STOPPING_PATIENCE` | `6` | Early-stopping patience |
-| `DEVICE` | `cpu` | Requested compute device; CUDA is used only when available |
-
-Additional preprocessing and hyperparameter-search settings are defined in the same configuration cell. Review them before running experiments.
-
-## Output Artifacts
-
-The notebook writes generated model and preprocessing files to `ARTIFACT_DIR`, which defaults to `artifacts/`. The output filenames include the selected dataset ID in lowercase.
-
-| Artifact | Format | Purpose |
-|---|---|---|
-| `preprocessor_fd00x.joblib` | Joblib | Imputer, operating-condition components, scalers, selected sensors, and preprocessing configuration |
-| `random_forest_fd00x.joblib` | Joblib | Random Forest model bundle and related metadata |
-| `xgboost_fd00x.json` | JSON | XGBoost model |
-| `xgboost_fd00x_meta.joblib` | Joblib | XGBoost feature and preprocessing metadata |
-| `lstm_fd00x.safetensors` | Safetensors | LSTM model weights and metadata |
-| `cnn_lstm_fd00x.safetensors` | Safetensors | CNN-LSTM model weights and metadata |
-| `tcn_fd00x.safetensors` | Safetensors | TCN model weights and metadata |
-| `temporal_transformer_fd00x.safetensors` | Safetensors | Transformer model weights and metadata |
-
-`fd00x` represents the selected subset, such as `fd002`. The final selected model is also persisted by the final-training section using the selected model's corresponding artifact format.
-
-To change the output directory, set `CMAPSS_OUT_DIR` in `.env`:
-
-```dotenv
-CMAPSS_OUT_DIR=artifacts
-```
-
-## Repository Structure
-
-A typical layout is:
-
-```text
-.
-├── main.ipynb
-├── README.md
-├── nasa_cmapss/         # NASA CMAPSS Dataset FD001-FD004
-└── artifacts/           # Generated preprocessing and model artifacts
-```
-
-The dataset directory can be stored separately from the repository and referenced through `CMAPSS_DATA_DIR`.
-
-## Reproducibility Notes
-
-- The notebook sets seeds for Python, NumPy, and PyTorch.
-- The initial random state is `42`.
-- `QUICK_RUN` is available to reduce training epochs and search sizes for a faster smoke test.
-- Results can vary with hardware, library versions, and nondeterministic operations.
-- For a full experiment, review the configuration and disable quick-run settings as appropriate.
-
-## Important Notes
-
-- This is a regression workflow for estimating RUL from run-to-failure engine histories.
-- The notebook supports FD001, FD002, FD003, and FD004, but each subset should be run and evaluated separately.
-- The final reported test metrics depend on the selected dataset, configuration, random state, and installed package versions.
-- No model performance values are hard-coded in this README; use the notebook's actual output for reported results.
-
-## Future Improvements
-
-Potential extensions include:
-
-- Experiment tracking and systematic comparison across repeated random seeds.
-- Additional feature-selection and feature-engineering strategies.
-- Further model architectures and ensemble approaches.
-- Model explainability and sensor-contribution analysis.
-- A separate inference interface that loads the persisted preprocessing and model artifacts.
-
-## References
-
-- Saxena, A., Goebel, K., Simon, D., and Eklund, N. (2008). *Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation*. International Conference on Prognostics and Health Management.
-- NASA Ames Prognostics Data Repository — C-MAPSS turbofan engine degradation simulation data.
-
----
-
-**Project focus:** Remaining Useful Life estimation | Predictive Maintenance | Time-Series Regression | Machine Learning | Deep Learning
+NASA C-MAPSS turbofan engine degradation simulation (FD001 to FD004). Cite the original source when using the data: Saxena, A., Goebel, K., Simon, D., and Eklund, N., "Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation," PHM 2008.
