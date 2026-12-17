@@ -1,0 +1,30 @@
+# NASA C-MAPSS RUL project: packages used by main_refactored.ipynb
+# Install with:  pip install -r requirements.txt   (then restart the kernel)
+# Version floors are conservative minimums; newer versions are expected to work.
+
+# --- core numerics and machine learning ---
+numpy>=1.24
+pandas>=1.5
+scipy>=1.10
+scikit-learn>=1.2
+xgboost>=1.7
+joblib>=1.2
+
+# --- deep learning ---
+torch>=2.0
+safetensors>=0.3
+
+# --- plotting and notebook display ---
+plotly>=5.15
+ipywidgets>=8.0
+nbformat>=5.7
+
+# --- data ingestion (imported at the top of the notebook, so install all of them) ---
+python-dotenv>=1.0
+kagglehub>=0.2
+sqlalchemy>=1.4
+pymysql>=1.0        # MySQL driver, used only when DATA_SOURCE = "mysql"
+
+# --- to run the notebook itself (uncomment if not already installed) ---
+# jupyterlab
+# ipykernel

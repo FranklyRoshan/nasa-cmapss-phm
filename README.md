@@ -70,12 +70,13 @@ No model is assumed to win. Selection is based only on validation results.
 
 ## Requirements
 
-Python 3.10+ and the packages listed in the first code cell of the notebook:
+Python 3.10+ and the packages in `requirements.txt`:
 
 ```
-numpy pandas scipy scikit-learn xgboost torch safetensors plotly joblib ipywidgets nbformat
-python-dotenv kagglehub sqlalchemy pymysql   # only needed for the matching data source
+pip install -r requirements.txt
 ```
+
+`python-dotenv`, `kagglehub`, and `sqlalchemy` are imported at the top of the notebook, so install them even when `DATA_SOURCE = "local"`. Only `pymysql` is specific to `DATA_SOURCE = "mysql"`.
 
 ## How to run
 
