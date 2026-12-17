@@ -1,6 +1,6 @@
 # NASA C-MAPSS Remaining Useful Life (RUL) Prediction
 
-An end-to-end machine learning and deep learning workflow for predicting how many operating cycles a turbofan engine has left before failure, built on the NASA C-MAPSS dataset. Everything lives in one notebook, `main.ipynb`.
+An end-to-end machine learning and deep learning Prognostics and Health Management (PHM) workflow for predicting how many operating cycles a turbofan engine has left before failure, built on the NASA C-MAPSS dataset. Everything lives in one notebook, `main.ipynb`.
 
 The project benchmarks **five traditional ML models** and **five deep learning architectures**, tunes only the best of each family, picks one final model using validation data alone, retrains it on all training engines, and evaluates it once on the official test engines.
 
